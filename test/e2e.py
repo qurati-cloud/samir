@@ -94,6 +94,6 @@ with sync_playwright() as p:
     g.route('https://download.quranicaudio.com/**',aud)
     ts=[{'verse_key':f'112:{i+1}','timestamp_from':i*3000,'timestamp_to':i*3000+3000,'segments':[[k+1,i*3000+k*3000//n,i*3000+(k+1)*3000//n] for k in range(n)]} for i,n in enumerate([4,2,4,5])]
     g.route('https://api.quran.com/**',lambda r:r.fulfill(json={'audio_file':{'chapter_id':112,'audio_url':'https://download.quranicaudio.com/qdc/siddiq_minshawi/murattal/112.mp3','timestamps':ts}},headers={'Access-Control-Allow-Origin':'*'}))
-    g.goto(U+'#/l/q112');g.wait_for_selector('.ay');g.click('#qp');g.wait_for_selector('mark.cur');ok('word highlight',True)
+    g.goto(U+'#/l/q112');g.wait_for_selector('.ay');g.click('#qp');g.wait_for_selector('.qb mark.cur');ok('starts with the basmala',g.locator('.ay mark.cur').count()==0);g.wait_for_selector('.ay mark.cur');ok('then the surah',g.locator('[data-a="1"] mark.cur').count()==1)
     g.click('[data-a="3"]');g.wait_for_selector('[data-a="3"] mark.cur');ok('tap an ayah',True);g.screenshot(path='/tmp/q112.png')
     g.goto(U+'#/l/q78');g.wait_for_timeout(400);g.screenshot(path='/tmp/q78.png');ok('quran errors',not e,e);b.close()
