@@ -28,7 +28,7 @@ with sync_playwright() as p:
     ok('dictation shown after',('زَرَعَ' in s.inner_text('main')));ok('3 files',sql('select count(*) from sm_files')=='3');print('img bytes',sql("select max(length(data)) from sm_files where k='img'"))
     B.goto(U+'#/');B.click('nav [data-t=work]');B.wait_for_selector('a[href^="#/sub/"]');B.click('a[href^="#/sub/"]');B.wait_for_selector('[data-p]');B.wait_for_timeout(500);B.click('[data-p] >> nth=0')
     B.locator('.ph').first.evaluate('e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-120)');B.wait_for_timeout(200);q=B.locator('.ph canvas').first.bounding_box();B.mouse.move(q['x']+80,q['y']+90);B.mouse.down();B.mouse.move(q['x']+220,q['y']+130,steps=6);B.mouse.move(q['x']+90,q['y']+190,steps=6);B.mouse.up()
-    B.click('#tg button:nth-child(5)');B.fill('#fb','أحسنت. راجع كلمة رَسَمَ.');shot(B,'review',True);B.click('[data-r=redo]');B.wait_for_selector('text=حُفظ');B.click('[data-x]')
+    B.click('#tg button:nth-child(5)');B.fill('#fb','أحسنت. راجع كلمة رَسَمَ.');shot(B,'review',True);B.click('[data-r=redo]');B.wait_for_selector('text=حُفِظَ التَّصْحِيحُ');B.click('[data-x]')
     ok('review saved',sql("select st||array_to_string(tags,'')||(select count(*) from sm_files where marks<>'[]') from sm_subs")=='redoالْحَرَكَاتُ1',sql("select st||tags::text from sm_subs"));ok('hw still open',sql('select done from sm_hw')=='f')
     s.goto(U+'#/');s.reload();s.wait_for_timeout(500);s.click('.hw .btn');s.wait_for_selector('.fb');s.click('[data-open]');s.wait_for_selector('.ph img');s.wait_for_timeout(500);ok('html escaped',s.locator('main b:has-text("صعبة")').count()==0);shot(s,'fixed',True)
     B.goto(U+'#/l/a2');B.wait_for_timeout(300);B.click('#ed');B.fill('#ef #t','ج ح خ معدّل');B.click('#ef .btn.w');B.wait_for_selector('h1:has-text("معدّل")');ok('edit keeps letter forms',B.locator('.forms').count()==1);shot(B,'letters',True)
@@ -37,7 +37,7 @@ with sync_playwright() as p:
     ok('no sideways scroll',s.evaluate('document.documentElement.scrollWidth<=innerWidth'))
     ok('religious words stay whole',s.evaluate("holy('مُؤَذِّنٌ')&&holy('الْمَسْجِدُ')&&holy('اللّٰهُ')&&!holy('كِتَابٌ')&&!holy('وَلَدٌ')"))
     # the link, chosen by the teacher
-    B.emulate_media(media='screen');B.goto(U+'#/st/'+sql('select id from sm_students'));B.click('#lk');B.fill('#kc','samir');B.click('#kf .btn');B.wait_for_timeout(300);ok('easy link refused','٨ خانات' in B.inner_text('#kf .err'))
+    B.emulate_media(media='screen');B.goto(U+'#/st/'+sql('select id from sm_students'));B.click('#lk');B.fill('#kc','samir');B.click('#kf .btn');B.wait_for_timeout(300);ok('easy link refused','٨ خَانَاتٍ' in B.inner_text('#kf .err'))
     B.fill('#kc','samir2026x');B.click('#kf .btn');B.wait_for_timeout(500);ok('link changed',sql('select code from sm_students')=='SAMIR2026X' and 'samir2026x' in B.inner_text('main'));shot(B,'student2',True)
     s.goto(U+'#s=samir2026x');s.wait_for_selector('#pc');ok('new link opens','2026' not in s.url)
     # editing in place
@@ -51,6 +51,7 @@ with sync_playwright() as p:
     s.goto(U+'#/');s.reload();s.wait_for_selector('h2:has-text("وَظَائِفِي")');s.goto(U+'#/l/c1');s.wait_for_timeout(400);ok('student sees the edits','كَلِمَةٌ جَدِيدَةٌ' in s.inner_text('main') and 'اُنْظُرْ وَاكْتُبْ.' in s.inner_text('main'));shot(s,'icons',True)
     s.click('header a[href="#/"]');s.wait_for_selector('#pc');ok('home button',True);ok('title is the name alone',s.title()=='سمير',s.title())
     B.click('#px');B.wait_for_selector('#xf');s.goto(U+'#/l/a2');s.wait_for_timeout(300);s.evaluate("()=>{window.print=()=>{}}");s.click('#pr');s.pdf(path='/tmp/sheet.pdf',format='A4',prefer_css_page_size=True)
+    s.emulate_media(media='screen');s.goto(U+'#/l/n1');s.wait_for_selector('.qz');s.wait_for_timeout(300);ok('said before sentences','قَدْ يُقَالُ:' in s.inner_text('main'));shot(s,'said',True);ok('logo loads',s.evaluate("document.querySelector('[data-img=logo] img').naturalWidth>0"));B.goto(U+'#/look');B.wait_for_timeout(300);shot(B,'look2',True)
     # another teacher must not reach this student's things
     sql("insert into sm_teachers(name,email_norm) values('z','z@z')");sql("insert into sm_sess select encode(extensions.digest('tok','sha256'),'hex'),id from sm_teachers where name='z'")
     fid=sql('select id from sm_files limit 1')
