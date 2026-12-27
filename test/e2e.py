@@ -57,6 +57,10 @@ with sync_playwright() as p:
     B.goto(U+'#/work');B.click('a[href^="#/sub/"]');B.wait_for_selector('#gr');B.click('#gr [data-g="2"]');B.wait_for_timeout(300);shot(B,'grade',True);B.click('[data-r=ok]');B.wait_for_selector('text=حُفِظَ التَّصْحِيحُ');B.click('[data-x]')
     ok('finished with a grade',sql("select st||grade from sm_subs")=='ok2' and sql('select bool_and(done) from sm_hw')=='t');s.goto(U+'#/');s.reload();s.wait_for_selector('#pc');s.goto(U+'#/l/c1');s.wait_for_timeout(400);ok('student sees the grade','جَيِّدٌ جِدًّا' in s.inner_text('aside'));shot(s,'graded',True)
     ok('bad grade refused',subprocess.run(['psql','-h','/tmp/smpg','-p','5598','-U','postgres','-d','sm','-qAt','-c','update sm_subs set grade=9'],capture_output=True,text=True).returncode!=0)
+    s.goto(U+'#/l/c1');s.wait_for_timeout(300);s.click('header a.lk');s.wait_for_selector('#pc');ok('logo goes home on the phone',True)
+    s.set_viewport_size({'width':1366,'height':768});s.goto(U+'#/l/c1');s.wait_for_timeout(300);shot(s,'logo_pc');s.click('nav a.lk');s.wait_for_selector('#pc');ok('logo goes home on the computer',True);s.set_viewport_size({'width':390,'height':844})
+    B.goto(U+'#/stu');B.wait_for_timeout(300);B.click('header a.lk');B.wait_for_timeout(300);ok('teacher logo goes home',B.locator('nav [data-t=work][aria-current]').count()==1)
+    B.goto(U+'#/l/a4');B.wait_for_timeout(300);B.click('#ed');B.click('#hid');B.wait_for_timeout(600);ok('hide a lesson',sql("select data->>'off' from sm_lessons where id='a4'")=='true');B.click('#ed');B.click('#hid');B.wait_for_timeout(600);ok('show it again',sql("select data->>'off' from sm_lessons where id='a4'")=='false')
     # another teacher must not reach this student's things
     sql("insert into sm_teachers(name,email_norm) values('z','z@z')");sql("insert into sm_sess select encode(extensions.digest('tok','sha256'),'hex'),id from sm_teachers where name='z'")
     fid=sql('select id from sm_files limit 1')

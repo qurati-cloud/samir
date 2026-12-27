@@ -53,7 +53,7 @@ function fit(file,z){return new Promise((ok,no)=>{const u=URL.createObjectURL(fi
 const setPic=async(id,d)=>{const s=PV&&S._t.students[0];await rpc('sm_pic',{...auth(),p_id:id||(s?s.id:null),p_data:d});if(s)s.pic=d};
 
 // ---- the student's pages
-function navTo(items,cur){document.body.classList.add('hasnav');$('#nv').innerHTML=`<nav><b class="logo">${brand()}</b>${items.map(([k,i,t])=>`<a href="#/${k}" data-t="${k}" ${k===cur?'aria-current="page"':''}>${ico(i)}<span>${t}</span></a>`).join('')}</nav>`}
+function navTo(items,cur){document.body.classList.add('hasnav');$('#nv').innerHTML=`<nav><b class="logo"><a class="lk" href="#/" aria-label="الرَّئِيسِيَّةُ">${brand()}</a></b>${items.map(([k,i,t])=>`<a href="#/${k}" data-t="${k}" ${k===cur?'aria-current="page"':''}>${ico(i)}<span>${t}</span></a>`).join('')}</nav>`}
 const kidNav=c=>navTo([['','home',tx('n1')],...(opt('games')?[['games','game',tx('n2')]]:[]),...(opt('trip')?[['trip','map',tx('n3')]]:[]),...(opt('awards')?[['awards','medal',tx('n4')]]:[])],c);
 const dk=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 function streak(){const s=new Set(S.subs.map(b=>dk(new Date(b.at)))),d=new Date();if(!s.has(dk(d)))d.setDate(d.getDate()-1);let n=0;while(s.has(dk(d))){n++;d.setDate(d.getDate()-1)}return n}
