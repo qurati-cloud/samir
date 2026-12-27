@@ -16,7 +16,7 @@ with sync_playwright() as p:
     B=ctx();B.goto(U);B.wait_for_timeout(300);shot(B,'welcome')
     B.goto(U+'#setup=abc123');B.fill('#n','الأستاذ');B.fill('#a','t@x.com');B.fill('#b','password1');B.click('#lf .btn');B.wait_for_selector('#fs');B.wait_for_timeout(200);ok('setup',True)
     B.click('#fs');B.fill('#sf #n','سمير');B.fill('#m','samir@x.com');B.click('#sf .btn.w');B.wait_for_selector('#ml')
-    code=sql('select code from sm_students');ok('mail link has code',code in B.get_attribute('#ml','href'))
+    code=sql('select code from sm_students');ok('mail link has code',code.lower() in B.get_attribute('#ml','href'))
     B.click('#gv');B.select_option('#hl','c1');B.fill('#hn','انتبه للحركات');B.click('#hf .btn.w');B.wait_for_selector('dialog a.btn');B.click('[data-x]');shot(B,'student',True)
     B.goto(U+'#/l/c1');B.wait_for_selector('[data-rec]');B.click('[data-rec] >> nth=0');B.wait_for_timeout(900);B.click('[data-rec] >> nth=0');B.wait_for_selector('.tag.ok');ok('voice saved',sql('select key from sm_voice')=='كَتَبَ');shot(B,'tlesson',True)
     s=ctx();s.goto(U+'#s='+code);s.wait_for_selector('.hw .btn');s.wait_for_timeout(300);ok('code leaves address bar',code not in s.url);shot(s,'home')
@@ -36,13 +36,28 @@ with sync_playwright() as p:
     B.evaluate("window.print=()=>{}");B.click('#pr');B.emulate_media(media='print');B.pdf(path='/tmp/sheet.pdf',format='A4')
     ok('no sideways scroll',s.evaluate('document.documentElement.scrollWidth<=innerWidth'))
     ok('religious words stay whole',s.evaluate("holy('مُؤَذِّنٌ')&&holy('الْمَسْجِدُ')&&holy('اللّٰهُ')&&!holy('كِتَابٌ')&&!holy('وَلَدٌ')"))
+    # the link, chosen by the teacher
+    B.emulate_media(media='screen');B.goto(U+'#/st/'+sql('select id from sm_students'));B.click('#lk');B.fill('#kc','samir');B.click('#kf .btn');B.wait_for_timeout(300);ok('easy link refused','٨ خانات' in B.inner_text('#kf .err'))
+    B.fill('#kc','samir2026x');B.click('#kf .btn');B.wait_for_timeout(500);ok('link changed',sql('select code from sm_students')=='SAMIR2026X' and 'samir2026x' in B.inner_text('main'));shot(B,'student2',True)
+    s.goto(U+'#s=samir2026x');s.wait_for_selector('#pc');ok('new link opens','2026' not in s.url)
+    # editing in place
+    B.goto(U+'#/look');B.click('#pvo');B.wait_for_selector('#pc');B.wait_for_timeout(300);shot(B,'pv')
+    B.click('.hws h3');B.wait_for_selector('#tv') if B.locator('#tv').count() else B.wait_for_timeout(300)
+    if B.locator('#tv').count():B.click('dialog [data-x]')
+    B.click('h2:has-text("وَظَائِفُكَ")');B.fill('#tv','وَظَائِفِي');B.click('#te .btn.w');B.wait_for_selector('h2:has-text("وَظَائِفِي")');ok('heading edited in place',True)
+    B.click('.grid .sc >> nth=2');B.wait_for_selector('#q1');B.click('dialog [data-x]')
+    B.click('#pe');B.click('.grid .sc >> nth=2');B.wait_for_selector('.ls2');B.click('.ls2 >> nth=0');B.wait_for_selector('.nb');B.click('#pe');B.click('[data-le="c:0"]');B.fill('#tv','كَلِمَةٌ جَدِيدَةٌ');B.click('#te .btn.w');B.wait_for_selector('text=كَلِمَةٌ جَدِيدَةٌ');ok('lesson line edited in place',True)
+    B.click('p.mut:has-text("غَطِّ")');B.fill('#tv','اُنْظُرْ وَاكْتُبْ.');B.click('#te .btn.w');B.wait_for_timeout(500);ok('small text swapped','اُنْظُرْ وَاكْتُبْ.' in B.inner_text('main'));shot(B,'pvl',True)
+    s.goto(U+'#/');s.reload();s.wait_for_selector('h2:has-text("وَظَائِفِي")');s.goto(U+'#/l/c1');s.wait_for_timeout(400);ok('student sees the edits','كَلِمَةٌ جَدِيدَةٌ' in s.inner_text('main') and 'اُنْظُرْ وَاكْتُبْ.' in s.inner_text('main'));shot(s,'icons',True)
+    s.click('header a[href="#/"]');s.wait_for_selector('#pc');ok('home button',True);ok('title is the name alone',s.title()=='سمير',s.title())
+    B.click('#px');B.wait_for_selector('#xf');s.goto(U+'#/l/a2');s.wait_for_timeout(300);s.evaluate("()=>{window.print=()=>{}}");s.click('#pr');s.pdf(path='/tmp/sheet.pdf',format='A4',prefer_css_page_size=True)
     # another teacher must not reach this student's things
     sql("insert into sm_teachers(name,email_norm) values('z','z@z')");sql("insert into sm_sess select encode(extensions.digest('tok','sha256'),'hex'),id from sm_teachers where name='z'")
     fid=sql('select id from sm_files limit 1')
     def call(q):
         r=subprocess.run(['psql','-h','/tmp/smpg','-p','5598','-U','postgres','-d','sm','-qAt','-c','set role anon;'+q],capture_output=True,text=True);return r.stdout+r.stderr
     ok('file closed to others','denied' in call(f"select sm_file('tok',null,'{fid}')"));ok('tables closed','permission denied' in call('select * from sm_students'));ok('helpers closed','permission denied' in call("select sm__token(gen_random_uuid())"))
-    sid=sql('select id from sm_students');[ok('other teacher '+o,'denied' in call(f"select sm_do('tok','{o}','{{\"id\":\"{sid}\",\"s\":\"{sid}\",\"l\":\"a1\",\"name\":\"q\"}}')")) for o in('student','student_del','student_code','hw')]
+    sid=sql('select id from sm_students');ok('other teacher link','denied' in call(f"select sm_code_set('tok','{sid}','abcd12345')"));[ok('other teacher '+o,'denied' in call(f"select sm_do('tok','{o}','{{\"id\":\"{sid}\",\"s\":\"{sid}\",\"l\":\"a1\",\"name\":\"q\"}}')")) for o in('student','student_del','student_code','hw')]
     s.goto(U+'#/');s.wait_for_selector('#pc');s.click('#pc')
     with s.expect_file_chooser() as fc:s.click('#p1')
     fc.value.set_files('/tmp/page.jpg');s.wait_for_function("document.querySelector('#pc img').src.startsWith('data:')");ok('student photo',sql('select pic is not null from sm_students')=='t')
