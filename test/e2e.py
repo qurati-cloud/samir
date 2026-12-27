@@ -54,6 +54,9 @@ with sync_playwright() as p:
     s.emulate_media(media='screen');s.goto(U+'#/l/n1');s.wait_for_selector('.qz');s.wait_for_timeout(300);ok('said before sentences','قَدْ يُقَالُ:' in s.inner_text('main'));shot(s,'said',True);ok('logo loads',s.evaluate("document.querySelector('[data-img=logo] img').naturalWidth>0"));B.goto(U+'#/look');B.wait_for_timeout(300);shot(B,'look2',True)
     s.goto(U+'#/l/a3');s.wait_for_timeout(400);shot(s,'a3',True);s.goto(U+'#/l/i2');s.wait_for_timeout(300);shot(s,'i2',True)
     ok('slow pieces',s.evaluate("[slow('بَ').join(),slow('كَتَبَ').join(),slow('كَتَبَ سَامِي.').length,slow('الْمَسْجِدُ').join()].join('|')")=='بَ,بَ|كَ,تَ,بَ,كَتَبَ|2|الْمَسْجِدُ,الْمَسْجِدُ')
+    B.goto(U+'#/work');B.click('a[href^="#/sub/"]');B.wait_for_selector('#gr');B.click('#gr [data-g="2"]');B.wait_for_timeout(300);shot(B,'grade',True);B.click('[data-r=ok]');B.wait_for_selector('text=حُفِظَ التَّصْحِيحُ');B.click('[data-x]')
+    ok('finished with a grade',sql("select st||grade from sm_subs")=='ok2' and sql('select bool_and(done) from sm_hw')=='t');s.goto(U+'#/');s.reload();s.wait_for_selector('#pc');s.goto(U+'#/l/c1');s.wait_for_timeout(400);ok('student sees the grade','جَيِّدٌ جِدًّا' in s.inner_text('aside'));shot(s,'graded',True)
+    ok('bad grade refused',subprocess.run(['psql','-h','/tmp/smpg','-p','5598','-U','postgres','-d','sm','-qAt','-c','update sm_subs set grade=9'],capture_output=True,text=True).returncode!=0)
     # another teacher must not reach this student's things
     sql("insert into sm_teachers(name,email_norm) values('z','z@z')");sql("insert into sm_sess select encode(extensions.digest('tok','sha256'),'hex'),id from sm_teachers where name='z'")
     fid=sql('select id from sm_files limit 1')
