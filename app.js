@@ -25,13 +25,17 @@ const les=id=>lessons(true).find(x=>x.id===id)||{id,u:'',t:'دَرْسٌ مَح�
 const ST={get new(){return tx('wait')},get ok(){return tx('ok')},get redo(){return tx('redo')}},tag=s=>`<span class="tag ${s}">${ii({ok:'star',redo:'rep',new:'clock'}[s])}${ST[s]}</span>`;
 
 // sound: the teacher's recording first, then the phone's Arabic voice
-let AU=null;
+let AU=null,SQ=0;
+// a phone's voice hardly slows down, so "slowly" is made of pieces: a letter is repeated, a word is sounded out by syllables then said whole, a sentence goes word by word
+function syll(w){const c=w.match(/[\u0621-\u064a][\u064b-\u0652\u0670]*/g)||[],o=[],S='\u0651',K='\u0652';for(let i=0;i<c.length;i++){let x=c[i],n=c[i+1]||'';if(x==='ل'&&n.includes(S))continue;if(x==='ا'&&!o.length)x=n[0]==='ل'?'اَ':'اِ';else if(x==='ا'&&i===1&&n[0]==='ل'&&i+2<c.length)continue;
+  if(x.includes(S)&&o.length){o[o.length-1]+=x[0]+K;o.push(x.replace(S,''))}else if(o.length&&(x.length===1||x.includes(K)))o[o.length-1]+=x;else o.push(x)}return o}
+function slow(t){const w=t.split(/\s+/).filter(x=>/[\u0621-\u064a]/.test(x));if(w.length>1)return w;const s=holy(t.replace(/[.،؟:]/g,''))?[]:syll(t);return s.length>1?[...s,t]:[t,t]}
 async function loadVoice(keys){const k=keys.filter(x=>S&&S.voice.includes(x)&&!VC[x]);if(k.length)Object.assign(VC,await rpc('sm_voices',{...auth(),p_keys:k}))}
-async function say(t,rate,pre){if(AU){AU.pause();AU=null}if(window.speechSynthesis)speechSynthesis.cancel();
- if(S&&S.voice.includes(t)){await loadVoice([t]);if(VC[t]){AU=new Audio(VC[t]);AU.playbackRate=rate||1;return AU.play()}}
+async function say(t,rate,pre){const me=++SQ,lent=rate&&rate<1;if(AU){AU.pause();AU=null}if(window.speechSynthesis)speechSynthesis.cancel();
+ if(S&&S.voice.includes(t)){await loadVoice([t]);if(me!==SQ)return;if(VC[t]){AU=new Audio(VC[t]);AU.playbackRate=lent?.55:1;return AU.play()}}
  if(!window.speechSynthesis)return toast('هٰذَا الْجِهَازُ لَا يَقْرَأُ الْعَرَبِيَّةَ. اُطْلُبْ مِنْ أُسْتَاذِكَ أَنْ يُسَجِّلَ صَوْتَهُ لِهٰذَا الدَّرْسِ.');
- const v=speechSynthesis.getVoices(),a=v.find(x=>/^ar/i.test(x.lang));if(v.length&&!a)return toast('لَا يُوجَدُ صَوْتٌ عَرَبِيٌّ عَلَى هٰذَا الْجِهَازِ. اُطْلُبْ مِنْ أُسْتَاذِكَ أَنْ يُسَجِّلَ صَوْتَهُ لِهٰذَا الدَّرْسِ.');
- const u=new SpeechSynthesisUtterance((pre?plain(tx('sQ'))+' ':'')+t);u.lang=a?a.lang:'ar-SA';if(a)u.voice=a;u.rate=(rate||1)*.75;speechSynthesis.speak(u)}
+ const v=speechSynthesis.getVoices(),a=v.find(x=>/^ar/i.test(x.lang)&&x.localService)||v.find(x=>/^ar/i.test(x.lang));if(v.length&&!a)return toast('لَا يُوجَدُ صَوْتٌ عَرَبِيٌّ عَلَى هٰذَا الْجِهَازِ. اُطْلُبْ مِنْ أُسْتَاذِكَ أَنْ يُسَجِّلَ صَوْتَهُ لِهٰذَا الدَّرْسِ.');
+ const q=lent?slow(t):[(pre?plain(tx('sQ'))+' ':'')+t];const next=()=>{if(me!==SQ||!q.length)return;const u=new SpeechSynthesisUtterance(q.shift());say.u=u;u.lang=a?a.lang:'ar-SA';if(a)u.voice=a;u.rate=lent?.4:.85;u.onend=()=>setTimeout(next,750);speechSynthesis.speak(u)};next()}
 if(window.speechSynthesis)speechSynthesis.getVoices();
 async function startRec(btn,done,max){if(REC){stopRec();return}
  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,noiseSuppression:true}})}catch(e){return toast('اِسْمَحْ لِلتَّطْبِيقِ بِاسْتِعْمَالِ الْمِيكْرُوفُونِ.')}
@@ -53,7 +57,7 @@ async function refresh(){const m=ME;if(!m)return route();
 
 // fresh data on the two entry pages, redrawn only when something changed
 const ENTRY=/^(#\/(work|stu)?)?$/;let PL=0;async function poll(){if(!ME||PV||PL||REC||dlg.open||document.hidden||!ENTRY.test(location.hash))return;PL=1;const m=ME;try{const r=await rpc(RT()?'sm_t':'sm_s',RT()?{p_token:m.v}:{p_code:m.v}),k=x=>JSON.stringify([x.hw,x.subs,x.lessons,x.imgs,x.voice,(x.students||[]).length,x.me]);if(ME===m&&S&&k(r)!==k(S)){S=r;LS.set('cache',S);if(ENTRY.test(location.hash)&&!dlg.open){const y=scrollY;route();scrollTo(0,y)}}}catch(e){}finally{PL=0}}setInterval(poll,60000);
-function route(){stopRec(true);if(QA){QA.pause();QA=null}if(AU){AU.pause();AU=null}let h=location.hash,m;
+function route(){stopRec(true);SQ++;if(window.speechSynthesis)speechSynthesis.cancel();if(QA){QA.pause();QA=null}if(AU){AU.pause();AU=null}let h=location.hash,m;
  if(m=h.match(/^#s=([A-Za-z0-9-]+)/))return enter('s',m[1].toUpperCase());
  if(m=h.match(/^#setup=(\w+)/))return setup(m[1]);
  document.body.classList.remove('hasnav');$('#nv').innerHTML='';if(ME&&!S)return refresh();window.scrollTo(0,0);paint();loadImgs();
