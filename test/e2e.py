@@ -43,3 +43,16 @@ with sync_playwright() as p:
     ok('file closed to others','denied' in call(f"select sm_file('tok',null,'{fid}')"));ok('tables closed','permission denied' in call('select * from sm_students'));ok('helpers closed','permission denied' in call("select sm__token(gen_random_uuid())"))
     sid=sql('select id from sm_students');[ok('other teacher '+o,'denied' in call(f"select sm_do('tok','{o}','{{\"id\":\"{sid}\",\"s\":\"{sid}\",\"l\":\"a1\",\"name\":\"q\"}}')")) for o in('student','student_del','student_code','hw')]
     ok('no page errors',not errs,errs);b.close()
+# Quran: play with fake timings, word highlight, tap an ayah
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--autoplay-policy=no-user-gesture-required']);g=b.new_page(viewport={'width':390,'height':844});e=[];g.on('pageerror',lambda x:e.append(str(x)))
+    import io,wave;f=io.BytesIO();w=wave.open(f,'wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(8000);w.writeframes(b'\0'*16000*12);w.close()
+    def aud(r):
+        d=f.getvalue();h=r.request.headers.get('range');s=int(h[6:].split('-')[0]) if h else 0
+        r.fulfill(status=206 if h else 200,body=d[s:],headers={'Content-Type':'audio/wav','Accept-Ranges':'bytes','Content-Range':f'bytes {s}-{len(d)-1}/{len(d)}'})
+    g.route('https://download.quranicaudio.com/**',aud)
+    ts=[{'verse_key':f'112:{i+1}','timestamp_from':i*3000,'timestamp_to':i*3000+3000,'segments':[[k+1,i*3000+k*3000//n,i*3000+(k+1)*3000//n] for k in range(n)]} for i,n in enumerate([4,2,4,5])]
+    g.route('https://api.quran.com/**',lambda r:r.fulfill(json={'audio_file':{'chapter_id':112,'audio_url':'https://download.quranicaudio.com/qdc/siddiq_minshawi/murattal/112.mp3','timestamps':ts}},headers={'Access-Control-Allow-Origin':'*'}))
+    g.goto(U+'#/l/q112');g.wait_for_selector('.ay');g.click('#qp');g.wait_for_selector('mark.cur');ok('word highlight',True)
+    g.click('[data-a="3"]');g.wait_for_selector('[data-a="3"] mark.cur');ok('tap an ayah',True);g.screenshot(path='/tmp/q112.png')
+    g.goto(U+'#/l/q78');g.wait_for_timeout(400);g.screenshot(path='/tmp/q78.png');ok('quran errors',not e,e);b.close()

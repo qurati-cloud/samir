@@ -51,7 +51,7 @@ async function refresh(){const m=ME;if(!m)return route();
  catch(e){if(ME!==m)return;if(e.message==='offline'&&!S)S=LS.get('cache');if(e.message==='denied'||e.message==='code'){ME=S=null;LS.set('me',null);LS.set('cache',null)}toast(errT(e));if(ME&&!S){app.innerHTML='<div class="card"><p>لا يوجد اتصال بالإنترنت.</p><button class="btn" id="re">حاول مرة ثانية</button></div>';$('#re').onclick=refresh;return}}
  route()}
 
-function route(){stopRec(true);let h=location.hash,m;
+function route(){stopRec(true);if(QA){QA.pause();QA=null}if(AU){AU.pause();AU=null}let h=location.hash,m;
  if(m=h.match(/^#s=([A-Za-z0-9-]+)/))return enter('s',m[1].toUpperCase());
  if(m=h.match(/^#setup=(\w+)/))return setup(m[1]);
  $('#nv').innerHTML='';if(ME&&!S)return refresh();window.scrollTo(0,0);
@@ -72,7 +72,7 @@ function setup(code){head();$('#nv').innerHTML='';app.innerHTML=`<h1>أهلًا 
  $('#lf').onsubmit=e=>{e.preventDefault();busy($('#lf .btn'),async()=>enter('t',await rpc('sm_setup',{p_code:code,p_name:$('#n').value,p_email:$('#a').value,p_pass:$('#b').value})),$('.err'))}}
 
 function units(state){return UNITS.map(([u,n])=>{const l=lessons(T()).filter(x=>x.u===u);if(!l.length)return'';const d=state?l.filter(x=>state(x.id)==='ok').length:0;
- return`<details data-u="${u}" ${LS.get('open')===u?'open':''}><summary>${n}<small>${d?`${ar(d)} من ${ar(l.length)}`:cnt(l.length,'درس واحد','درسان','دروس','درسًا')}</small></summary>${l.map(x=>`<a class="ls" href="#/l/${x.id}"><span>${esc(x.t)}</span>${x.off?'<span class="tag">مخفي</span>':state&&state(x.id)?tag(state(x.id)):''}</a>`).join('')}</details>`}).join('')}
+ return`<details data-u="${u}" ${LS.get('open')===u?'open':''}><summary>${n}<small>${d?`${ar(d)} من ${ar(l.length)}`:u==='q'?cnt(l.length,'سورة واحدة','سورتان','سور','سورة'):cnt(l.length,'درس واحد','درسان','دروس','درسًا')}</small></summary>${l.map(x=>`<a class="ls" href="#/l/${x.id}"><span>${esc(x.t)}</span>${x.off?'<span class="tag">مخفي</span>':state&&state(x.id)?tag(state(x.id)):''}</a>`).join('')}</details>`}).join('')}
 function wireUnits(){$$('details[data-u]').forEach(d=>d.ontoggle=()=>{if(d.open){LS.set('open',d.dataset.u);$$('details[data-u]').forEach(x=>x!==d&&(x.open=false))}})}
 const stateOf=sid=>id=>{const b=S.subs.find(x=>x.l===id&&(!sid||x.s===sid));return b&&b.st};
 function browse(){head('#/');app.innerHTML=`<h1>الدروس</h1>${units()}`;wireUnits()}
@@ -88,8 +88,9 @@ const lines=(a,sm)=>`<div class="nb ${sm?'sm':''}">${a.map((x,i)=>`<div><i>${ar(
 function lesson(id){const l=les(id),t=T(),hw=S&&!t&&S.hw.find(h=>h.l===id&&!h.done),my=S&&!t?S.subs.filter(b=>b.l===id):[],sent=my.length>0&&my[0].st!=='redo',d=(l.d||[]).map(two);head(S?'#/':'#/browse');
  const P=PEND[id]=PEND[id]||{imgs:[],aud:null,msg:''};
  app.innerHTML=`<h1>${esc(l.t)}</h1><p class="mut">${esc((UNITS.find(u=>u[0]===l.u)||[])[1]||'')}</p>
- ${t?`<div class="rowx"><button class="btn m" id="ed">عدّل الدرس</button><button class="btn s m" id="gv">أعطه واجبًا</button><button class="btn s m" id="pr">اطبع ورقة</button></div>`:''}
+ ${t?`<div class="rowx">${l.s?'':'<button class="btn m" id="ed">عدّل الدرس</button>'}<button class="btn s m" id="gv">أعطه واجبًا</button>${l.s?'':'<button class="btn s m" id="pr">اطبع ورقة</button>'}</div>`:''}
  ${hw&&hw.note?`<div class="card"><b>من أستاذك:</b> ${esc(hw.note)}</div>`:''}
+ ${l.s?quran(l.s):''}
  ${l.r?`<h2>القاعدة</h2><div class="rule">${l.r.split('\n').map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:''}
  ${l.f?`<h2>أشكال الحرف</h2>${formsT(l.f)}<h2>جرّب بإصبعك</h2><div class="chips" id="pl">${l.f.map((c,i)=>`<button aria-pressed="${!i}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}<button id="cl">امسح</button></div><div class="pad"><span>${esc(l.f[0])}</span><canvas></canvas></div>`:''}
  ${l.x?`<h2>اقرأ بصوت عالٍ</h2><div class="rule" style="font-size:25px;line-height:2.15">${esc(l.x)}</div><p><button class="btn s m" data-say="${esc(l.x)}">استمع إلى النص</button></p>${t?recRow(l.x):''}`:''}
@@ -98,11 +99,11 @@ function lesson(id){const l=les(id),t=T(),hw=S&&!t&&S.hw.find(h=>h.l===id&&!h.do
  ${l.c&&l.c.length?`<h2>${esc(l.cl||'انسخ على دفترك')}</h2><p class="mut">${l.cl?'اكتب الجواب بجانب الرقم.':'انظر، ثم غطِّ الكلمة واكتبها من ذاكرتك.'}</p>${lines(l.c)}`:''}
  ${l.w&&l.w.length?`<h2>اكتب على دفترك</h2>${lines(l.w,1)}`:''}
  ${d.length?`<h2>إملاء</h2><p class="mut">${t?'اضغط «سجّل» ليسمع الطالب صوتك بدل صوت الجهاز.':'اسمع واكتب على دفترك من غير أن ترى الكلمة.'}</p><div class="card">${d.map(([w,s],i)=>`<div class="d"><i>${ar(i+1)}</i><button class="btn s m" data-say="${esc(s)}">اسمع</button><button class="btn s m" data-say="${esc(s)}" data-r=".7">ببطء</button><span class="g">${t||sent?esc(w):''}</span></div>${t?recRow(s):''}`).join('')}</div>${!t&&!sent?`<p class="mut">${S?my.length?'اكتبها مرة ثانية من السمع. تظهر الكلمات بعد أن ترسل عملك.':'تظهر الكلمات هنا بعد أن ترسل عملك، لتقارن دفترك بها.':'تظهر الكلمات للطالب بعد أن يرسل عمله.'}</p>`:''}`:''}
- ${t||!S?'':`<h2>أرسل عملك</h2><div class="card" id="snd"></div><p><button class="btn s m" id="pr">اطبع ورقة تدريب</button></p>`}
+ ${t||!S?'':`<h2>${l.s?'سجّل تلاوتك وأرسلها':'أرسل عملك'}</h2><div class="card" id="snd"></div>${l.s?'':'<p><button class="btn s m" id="pr">اطبع ورقة تدريب</button></p>'}`}
  ${my.length?`<h2>ما أرسلته</h2>${my.map(subCard).join('')}`:''}`;
  $$('[data-say]').forEach(b=>b.onclick=()=>{$$('.d.on').forEach(x=>x.classList.remove('on'));const r=b.closest('.d');if(r)r.classList.add('on');busy(null,()=>say(b.dataset.say,+b.dataset.r||1))});
  if(l.f)pad();if($('#pr'))$('#pr').onclick=()=>sheet(l);if($('#snd'))sender(l,P);
- if(t){$('#ed').onclick=()=>edit(l);$('#gv').onclick=()=>assign(null,id);wireRec(id)}
+ if(l.s)wireQuran(l.s);if(t){if($('#ed'))$('#ed').onclick=()=>edit(l);$('#gv').onclick=()=>assign(null,id);wireRec(id)}
  my.forEach(b=>{$(`[data-open="${b.id}"]`).onclick=e=>{const box=$(`[data-box="${b.id}"]`);e.target.remove();files(b,box)}});
  if(S&&d.length)loadVoice(d.map(x=>x[1])).catch(()=>{})}
 const recRow=k=>`<div class="rowx" style="padding:0 0 8px"><button class="btn m s" data-rec="${esc(k)}">${S.voice.includes(k)?'سجّل من جديد':'سجّل'}</button>${S.voice.includes(k)?`<span class="tag ok">بصوتك</span><button class="btn m r" data-rdel="${esc(k)}">احذف</button>`:''}</div>`;
@@ -114,13 +115,13 @@ function pad(){const c=$('.pad canvas'),r=c.getBoundingClientRect(),g=c.getConte
 function sheet(l){const m=[...(l.u==='u1'&&l.f||[]),...(l.cl?[]:l.c||[])],n=(l.d||[]).length;
  $('#print').innerHTML=`<h1>${esc(l.t)}</h1>${(l.cl?l.c:[]).map(x=>`<div class="pr"><span>${esc(x)}</span></div>`).join('')}${m.map(x=>{const k=x.length>14?0:x.length>6?1:3;return`<div class="pr"><span>${esc(x)}</span>${`<s>${esc(x)}</s>`.repeat(k)}</div><div class="pr"></div>`}).join('')}${(l.w||l.q||[]).map(x=>`<div class="pr" style="font-size:20px"><span>${esc(x)}</span></div>`+'<div class="pr"></div>'.repeat(2)).join('')}${n?'<h1 style="margin-top:8mm">إملاء</h1>'+(l.d.map((x,i)=>`<div class="pr"><span>${ar(i+1)}</span></div>`).join('')):''}`;print()}
 function sender(l,P){const b=$('#snd');if(!b)return;const m=$('#mg');if(m)P.msg=m.value;
- b.innerHTML=`<p>صوّر صفحة الدفتر في ضوء جيد، من فوق مباشرة.</p>${P.imgs.length?`<div class="pics">${P.imgs.map((d,i)=>`<div><img src="${d}" alt="صفحة ${ar(i+1)}"><button data-i="${i}" aria-label="احذف الصورة">×</button></div>`).join('')}</div>`:''}
- <p class="rowx"><label class="btn s g" style="margin:0" for="cam">${P.imgs.length?'أضف صورة':'صوّر الدفتر'}</label><input id="cam" type="file" accept="image/*" multiple style="position:absolute;width:1px;height:1px;min-height:0;opacity:0;padding:0"><button class="btn s g" id="rc">${P.aud?'سجّل من جديد':'سجّل قراءتك'}</button></p>
+ b.innerHTML=`<p>${l.s?'اسمع السورة أولًا، ثم اقرأها وسجّل صوتك.':'صوّر صفحة الدفتر في ضوء جيد، من فوق مباشرة.'}</p>${P.imgs.length?`<div class="pics">${P.imgs.map((d,i)=>`<div><img src="${d}" alt="صفحة ${ar(i+1)}"><button data-i="${i}" aria-label="احذف الصورة">×</button></div>`).join('')}</div>`:''}
+ <p class="rowx"><label class="btn s g" style="margin:0" for="cam">${P.imgs.length?'أضف صورة':'صوّر الدفتر'}</label><input id="cam" type="file" accept="image/*" multiple style="position:absolute;width:1px;height:1px;min-height:0;opacity:0;padding:0"><button class="btn s g" id="rc">${P.aud?'سجّل من جديد':l.s?'سجّل تلاوتك':'سجّل قراءتك'}</button></p>
  ${P.aud?`<audio controls src="${P.aud}"></audio><button class="btn m r" id="ra">احذف التسجيل</button>`:''}
  <label for="mg">رسالة إلى أستاذك، إن أردت</label><textarea id="mg" maxlength="4000">${esc(P.msg)}</textarea><p class="err"></p><button class="btn w" id="go">أرسل</button>`;
  $('#cam').onchange=e=>busy(null,async()=>{for(const f of [...e.target.files].slice(0,5-P.imgs.length))P.imgs.push(await shrink(f));P.id=null;sender(l,P)},$('#snd .err'));
  $$('#snd [data-i]').forEach(x=>x.onclick=()=>{P.imgs.splice(+x.dataset.i,1);P.id=null;sender(l,P)});
- $('#rc').onclick=e=>startRec(e.target,d=>{P.aud=d;P.id=null;sender(l,P)});if($('#ra'))$('#ra').onclick=()=>{P.aud=null;P.id=null;sender(l,P)};
+ $('#rc').onclick=e=>startRec(e.target,d=>{P.aud=d;P.id=null;sender(l,P)},l.s?480:240);if($('#ra'))$('#ra').onclick=()=>{P.aud=null;P.id=null;sender(l,P)};
  $('#mg').oninput=e=>{P.msg=e.target.value;P.id=null};
  $('#go').onclick=e=>busy(e.target,async()=>{if(REC)throw new Error('empty');const f=[...P.imgs.map(d=>({k:'img',d})),...(P.aud?[{k:'aud',d:P.aud}]:[])];if(!f.length&&!P.msg.trim())throw new Error('empty');P.id=P.id||crypto.randomUUID();e.target.textContent='جارٍ الإرسال';
   try{await rpc('sm_send',{p_code:ME.v,p_id:P.id,p_lesson:l.id,p_msg:P.msg,p_files:f})}finally{if(e.target.isConnected)e.target.textContent='أرسل'}
@@ -134,6 +135,20 @@ function photo(e,r,P){e.innerHTML='<img alt="صفحة الدفتر"><canvas></ca
  i.onload=()=>{c.width=Math.min(1500,i.naturalWidth);c.height=c.width*i.naturalHeight/i.naturalWidth;draw()};i.src=r.d;if(!P)return;P.draw=draw;let on=null;const p=v=>{const q=c.getBoundingClientRect();return[(v.clientX-q.left)/q.width*1000|0,(v.clientY-q.top)/q.height*1000|0]};
  c.onpointerdown=v=>{if(!e.classList.contains('pen'))return;on=p(v);m.push(on);P.ch=true;c.setPointerCapture(v.pointerId);draw()};c.onpointermove=v=>{if(on){on.push(...p(v));draw()}};c.onpointerup=c.onpointercancel=()=>on=null;
  const w=document.createElement('div');w.className='rowx';w.innerHTML='<button class="btn m r" data-p>القلم الأحمر</button><button class="btn m s" data-u>تراجع</button>';e.after(w);w.querySelector('[data-p]').onclick=b=>{const o=e.classList.toggle('pen');b.target.textContent=o?'أوقف القلم':'القلم الأحمر'};w.querySelector('[data-u]').onclick=()=>{if(m.length){m.pop();P.ch=true;draw()}}}
+
+// Quran: the same recitation (al-Minshawi, murattal), word timings and mushaf pages as in محمد وحبيبة
+let QA=null;const QK={};
+const quran=n=>{const s=AMMA.find(x=>x.n===n),pg=[...new Set(s.a.map(a=>a[0]))];return`<h2>اقرأ واستمع</h2><p class="mut">بصوت محمد صديق المنشاوي. اضغط على أي آية لتسمعها.</p><div class="rowx"><button class="btn g" id="qp">استمع</button><button class="btn s g" id="qr" aria-pressed="false">كرّر الآية</button></div><p class="err" id="qe" role="status"></p><div class="rule qt"><p class="qb">${BASMALA}</p>${s.a.map(([,t],i)=>`<span class="ay" data-a="${i+1}">${t.split(/ (?=\S*\p{Lo})/u).map(w=>`<mark>${w}</mark>`).join(' ')} <b>﴿${ar(i+1)}﴾</b></span>`).join(' ')}</div><details id="qm"><summary>اقرأ من صفحة المصحف<small>${cnt(pg.length,'صفحة واحدة','صفحتان','صفحات','صفحة')}</small></summary><div data-p="${pg.join()}"></div></details>`};
+function wireQuran(n){const url='https://download.quranicaudio.com/qdc/siddiq_minshawi/murattal/'+n+'.mp3',A=QA=new Audio();A.preload='none';A.src=url;let tr=null,rep=0,hot=null,want=0;const er=t=>{if(QA===A)$('#qe').textContent=t||''},ays=$$('.ay'),b=$('#qp');
+ const load=()=>QK[n]?Promise.resolve(QK[n]):fetch('https://api.quran.com/api/v4/chapter_recitations/9/'+n+'?segments=true').then(r=>r.json()).then(j=>{const f=j.audio_file;if(f.chapter_id!==n||f.audio_url!==url||f.timestamps.length!==ays.length)throw 0;return QK[n]=f.timestamps});
+ const mark=e=>{if(e===hot)return;if(hot)hot.classList.remove('cur');hot=e;if(e){e.classList.add('cur');const q=e.getBoundingClientRect();if(q.top<80||q.bottom>innerHeight-40)e.scrollIntoView({block:'center',behavior:'smooth'})}};
+ A.ontimeupdate=()=>{if(!tr||QA!==A)return;const t=A.currentTime*1000;if(rep){const v=tr[rep-1];if(t>=v.timestamp_to-40){A.currentTime=v.timestamp_from/1000;return}}
+  const i=tr.findIndex(v=>t>=v.timestamp_from&&t<v.timestamp_to);if(i<0)return mark(null);const w=ays[i].querySelectorAll('mark'),sg=(tr[i].segments||[]).filter(x=>x.length>2),fit=sg.length&&Math.max(...sg.map(x=>x[0]))===w.length,c=fit&&sg.find(x=>t>=x[1]&&t<x[2]);mark(fit?(c?w[c[0]-1]:hot):ays[i])};
+ A.onplay=()=>{b.textContent='أوقف'};A.onpause=()=>{b.textContent='استمع'};A.onended=()=>mark(null);A.onerror=()=>er('تعذّر تشغيل السورة. تأكد من الإنترنت وحاول مرة ثانية.');
+ const play=i=>{er();if(A.error)A.load();const p=A.play();p.catch(()=>{});load().then(x=>{tr=x;if(i){want=i;A.currentTime=x[i-1].timestamp_from/1000;if($('#qr').getAttribute('aria-pressed')==='true')rep=i}}).catch(()=>er('الصوت يعمل، لكن تعذّر تحميل توقيت الكلمات.'))};
+ b.onclick=()=>A.paused?play():A.pause();ays.forEach(e=>e.onclick=()=>play(+e.dataset.a));
+ $('#qr').onclick=e=>{const o=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',o);rep=0;if(o&&tr){const i=tr.findIndex(v=>A.currentTime*1000>=v.timestamp_from&&A.currentTime*1000<v.timestamp_to);rep=i<0?1:i+1}};
+ $('#qm').ontoggle=()=>{const d=$('#qm [data-p]');if(d&&!d.innerHTML)d.innerHTML=d.dataset.p.split(',').map(p=>`<img src="https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/${p.padStart(3,'0')}.svg" alt="صفحة المصحف ${ar(p)}" style="width:100%;display:block;background:#fff"><p class="mut" style="text-align:center">${ar(p)}</p>`).join('')}}
 
 // ---- teacher
 const stu=id=>S.students.find(x=>x.id===id)||{name:''},link=s=>SITE+'#s='+s.code;
@@ -165,7 +180,7 @@ function assign(sid,lid){if(!S.students.length){TAB='stu';toast('أضف طالب
   modal(`<h3>صار الواجب عند ${esc(s.name)}</h3><p>يظهر له عندما يفتح التطبيق.</p><a class="btn w" href="${mail(s.email,'واجب جديد: '+l.t,`السلام عليكم ${s.name}،\n\nواجبك الجديد: ${l.t}${n?'\n'+n:''}${d?'\nموعد التسليم: '+day(d):''}\n\n${link(s)}\n\n${S.me.name}`)}">أخبره بالإيميل</a>`)},$('#hf .err'))}}
 function review(id){const b=S.subs.find(x=>x.id===id);if(!b){TAB='work';return teacher()}const s=stu(b.s),l=les(b.l);head('#/');const pen={},pick=new Set(b.tags);let voice;
  app.innerHTML=`<h1>${esc(s.name)}: ${esc(l.t)}</h1><div class="rowx"><span class="mut g">${day(b.at)}</span>${tag(b.st)}</div>${b.msg?`<div class="card" style="white-space:pre-wrap">${esc(b.msg)}</div>`:''}<div id="fl"></div>
- <details><summary>المطلوب في الدرس</summary><div style="padding:0 16px 12px;font:20px/2 Naskh">${[l.u==='u1'&&l.f&&'النسخ: '+l.f.join(' '),l.c&&'النسخ: '+l.c.join('، '),l.d&&'الإملاء: '+l.d.map(x=>two(x)[0]).join('، '),l.q&&l.q.join(' '),l.w&&l.w.join(' ')].filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('')}<a href="#/l/${esc(l.id)}">افتح الدرس</a></div></details>
+ <details><summary>المطلوب في الدرس</summary><div style="padding:0 16px 12px;font:20px/2 Naskh">${[l.u==='u1'&&l.f&&'النسخ: '+l.f.join(' '),l.c&&'النسخ: '+l.c.join('، '),l.d&&'الإملاء: '+l.d.map(x=>two(x)[0]).join('، '),l.q&&l.q.join(' '),l.w&&l.w.join(' '),l.s&&'تلاوة السورة'].filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('')}<a href="#/l/${esc(l.id)}">افتح الدرس</a></div></details>
  <h2>أين أخطأ؟</h2><div class="chips" id="tg">${TAGS.map(t=>`<button aria-pressed="${pick.has(t)}">${t}</button>`).join('')}</div>
  <label for="fb">ملاحظتك للطالب</label><textarea id="fb" maxlength="3000">${esc(b.fb)}</textarea><div id="vb"></div><p class="err"></p><div class="rowx"><button class="btn g" data-r="ok">ممتاز</button><button class="btn r g" data-r="redo">أعد الكتابة</button></div><p style="margin-top:26px"><button class="btn s m" id="dl">احذف هذا العمل</button></p>`;
  files(b,$('#fl'),pen);$$('#tg button').forEach(x=>x.onclick=()=>{const t=x.textContent,o=!pick.has(t);o?pick.add(t):pick.delete(t);x.setAttribute('aria-pressed',o)});

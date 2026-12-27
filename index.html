@@ -2,7 +2,7 @@
 <title>سمير: قراءة وإملاء وتعبير</title><meta name="description" content="تعلّم كتابة العربية: اكتب على دفترك وصوّر وأرسل، ويصلك التصحيح."><meta name="theme-color" content="#1f3f77"><meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
-@font-face{font-family:Naskh;src:url(fonts/droidnaskh-regular.woff);font-display:swap}@font-face{font-family:Naskh;font-weight:700;src:url(fonts/droidnaskh-bold.woff);font-display:swap}@font-face{font-family:UI;src:url(fonts/droidsansarabic.woff);font-display:swap}
+@font-face{font-family:Naskh;src:url(fonts/droidnaskh-regular.woff);font-display:swap}@font-face{font-family:Naskh;font-weight:700;src:url(fonts/droidnaskh-bold.woff);font-display:swap}@font-face{font-family:Quran;src:url(fonts/amiri-quran.woff2);font-display:swap}@font-face{font-family:UI;src:url(fonts/droidsansarabic.woff);font-display:swap}
 :root{--ink:#1f3f77;--ink2:#51668c;--desk:#dfe8f3;--paper:#fff;--rule:#c3d6ec;--pen:#c9242f;--soft:#edf3fa;--ok:#1d6b4a;--line:#c9d6e6}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--desk);color:#17294a;font:16px/1.75 UI,Naskh,Tahoma,sans-serif}
 button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}a{color:var(--ink)}
@@ -26,6 +26,7 @@ details{background:#fff;border-radius:14px;margin:8px 0}summary{cursor:pointer;p
 .pics{display:flex;gap:8px;flex-wrap:wrap}.pics>div{position:relative}.pics img{width:104px;height:130px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}.pics button{position:absolute;top:4px;left:4px;width:44px;height:44px;border-radius:50%;border:0;background:#17294ad9;color:#fff;font-size:20px;line-height:1}
 .ph{position:relative;margin:10px 0;border-radius:12px;overflow:hidden;background:var(--soft);min-height:120px}.ph img{display:block;width:100%}.ph canvas{position:absolute;inset:0;width:100%;height:100%}.ph.pen canvas{touch-action:none;cursor:crosshair}
 .fb{border-right:4px solid var(--pen);padding:4px 14px;font:19px/1.9 Naskh;white-space:pre-wrap;color:#9c1720;margin:8px 0}
+.qt{font:28px/2.35 Quran,Naskh;text-align:justify;padding:14px 16px}.qt .qb{text-align:center}.ay{cursor:pointer}.ay mark{background:none;color:inherit;border-radius:6px}.ay b{font-weight:400;color:var(--ink2);white-space:nowrap}.qt .cur{background:#ffe08a}#qr[aria-pressed=true]{background:var(--ink);color:#fff}
 .pad{position:relative;background:#fff;border-radius:14px;height:250px;overflow:hidden}.pad span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:150px/1 Naskh;color:#d5e0ee;padding-bottom:26px}.pad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 nav{position:fixed;bottom:0;inset-inline:0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}nav button{flex:1;border:0;background:none;min-height:58px;color:var(--ink2)}nav button[aria-current]{color:var(--ink);font-weight:700;box-shadow:inset 0 3px var(--ink)}
 dialog{border:0;border-radius:16px;width:min(520px,94vw);max-height:90dvh;overflow:auto;padding:18px;color:inherit}dialog::backdrop{background:#17294a99}
@@ -34,4 +35,4 @@ audio{width:100%;margin:6px 0}footer{text-align:center;font-size:14px;color:var(
 #print{display:none}@media print{@page{size:A4;margin:14mm}body{background:#fff}body>*:not(#print){display:none!important}#print{display:block;color:#000}#print h1{font-size:22px;margin:0 0 6mm}#print .pr{border-bottom:1.2px solid #8fa9c8;height:17mm;font:27px/17mm Naskh;display:flex;justify-content:space-between;gap:10mm;overflow:hidden;white-space:nowrap;break-inside:avoid}#print .pr s{text-decoration:none;color:#b9b9b9}}
 @media (prefers-reduced-motion:no-preference){.rec{animation:p 1.2s infinite}@keyframes p{50%{opacity:.55}}}
 </style></head><body><header id="hd"></header><main id="app"></main><div id="nv"></div><dialog id="dlg"></dialog><div id="toast" role="status" hidden></div><div id="print"></div>
-<script src="lessons.js?v=1"></script><script src="app.js?v=1"></script></body></html>
+<script src="lessons.js?v=1"></script><script src="amma.js?v=1"></script><script src="app.js?v=1"></script></body></html>
