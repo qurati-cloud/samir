@@ -104,3 +104,14 @@ with sync_playwright() as p:
     g.goto(U+'#/l/q112');g.wait_for_selector('.ay');g.click('#qp');g.wait_for_selector('.qb mark.cur');ok('starts with the basmala',g.locator('.ay mark.cur').count()==0);g.wait_for_selector('.ay mark.cur');ok('then the surah',g.locator('[data-a="1"] mark.cur').count()==1)
     g.click('[data-a="3"]');g.wait_for_selector('[data-a="3"] mark.cur');ok('tap an ayah',True);g.screenshot(path='/tmp/q112.png')
     g.goto(U+'#/l/q78');g.wait_for_timeout(400);g.screenshot(path='/tmp/q78.png');ok('quran errors',not e,e);b.close()
+
+# the install button on each kind of device
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);code=sql('select code from sm_students');IOS='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
+    for n,ua,w,name,step in [('iphone',IOS,390,'الْآيْفُونِ','الْمُشَارَكَةِ'),('android','Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',390,'الْهَاتِفِ','⋮'),('mac','Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',1366,'الْمَاكِ','Dock'),('windows','Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',1366,'وِينْدُوز','شَرِيطِ الْعُنْوَانِ')]:
+        c=b.new_context(user_agent=ua,viewport={'width':w,'height':844});g=c.new_page();e=[];g.on('pageerror',lambda x:e.append(str(x)));g.goto(U+'#s='+code);g.wait_for_selector('#pc');g.wait_for_timeout(300);v=g.locator('.ins:visible')
+        ok(n+' button',v.count()==1 and name in v.first.inner_text(),v.count());g.screenshot(path=f'/tmp/s_ins_{n}.png');v.first.click();g.wait_for_selector('.st');ok(n+' steps',step in g.inner_text('.st'));g.screenshot(path=f'/tmp/s_ins2_{n}.png')
+        if n=='iphone':
+            ok('icon keeps his link',code in g.url and g.locator('link[rel=manifest]').count()==0);g.reload();g.wait_for_selector('#pc')
+        ok(n+' no errors',not e,e);c.close()
+    c=b.new_context(viewport={'width':1366,'height':800});g=c.new_page();g.goto(U);g.wait_for_selector('#c');g.evaluate("()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=()=>window.P=1;e.userChoice=Promise.resolve({outcome:'accepted'});dispatchEvent(e)}");g.click('.ins:visible');ok('own install window opens',g.evaluate('window.P')==1);b.close()
