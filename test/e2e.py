@@ -1,0 +1,45 @@
+import subprocess,hashlib,json,re
+from PIL import Image,ImageDraw
+from playwright.sync_api import sync_playwright
+U='http://localhost:8124/'
+def sql(q):return subprocess.run(['psql','-h','/tmp/smpg','-p','5598','-U','postgres','-d','sm','-qAt','-v','ON_ERROR_STOP=1','-c',q],capture_output=True,text=True,check=True).stdout.strip()
+def ok(n,c,x=''):print(('PASS ' if c else 'FAIL ')+n,'' if c else x)
+im=Image.new('RGB',(3000,4000),'#f4f1ea');d=ImageDraw.Draw(im)
+for y in range(300,3900,240):d.line((0,y,3000,y),fill='#9db7d6',width=5)
+d.line((600,900,2400,700),fill='#223',width=40);im.save('/tmp/page.jpg')
+sql("insert into sm_teachers(setup_hash,setup_until) values ('%s',now()+interval '1 day')"%hashlib.sha256(b'abc123').hexdigest())
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--no-sandbox']);errs=[]
+    def ctx():
+        c=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,locale='ar',permissions=['microphone','clipboard-read','clipboard-write']);g=c.new_page();g.set_default_timeout(8000);g.on('pageerror',lambda e:errs.append(str(e)));g.on('console',lambda m:errs.append(m.text) if m.type=='error' and '400' not in m.text else None);return g
+    shot=lambda g,n,f=False:g.screenshot(path=f'/tmp/s_{n}.png',full_page=f)
+    B=ctx();B.goto(U);B.wait_for_timeout(300);shot(B,'welcome')
+    B.goto(U+'#setup=abc123');B.fill('#n','الأستاذ');B.fill('#a','t@x.com');B.fill('#b','password1');B.click('#lf .btn');B.wait_for_selector('#fs');ok('setup',True)
+    B.click('#fs');B.fill('#sf #n','سمير');B.fill('#m','samir@x.com');B.click('#sf .btn.w');B.wait_for_selector('#ml')
+    code=sql('select code from sm_students');ok('mail link has code',code in B.get_attribute('#ml','href'))
+    B.click('#gv');B.select_option('#hl','c1');B.fill('#hn','انتبه للحركات');B.click('#hf .btn.w');B.wait_for_selector('dialog a.btn');B.click('[data-x]');shot(B,'student',True)
+    B.goto(U+'#/l/c1');B.wait_for_selector('[data-rec]');B.click('[data-rec] >> nth=0');B.wait_for_timeout(900);B.click('[data-rec] >> nth=0');B.wait_for_selector('.tag.ok');ok('voice saved',sql('select key from sm_voice')=='كَتَبَ');shot(B,'tlesson',True)
+    s=ctx();s.goto(U+'#s='+code);s.wait_for_selector('text=واجبك الآن');s.wait_for_timeout(300);ok('code leaves address bar',code not in s.url);shot(s,'home')
+    s.click('text=ابدأ');s.wait_for_selector('#go');shot(s,'lesson',True);ok('dictation hidden','رَسَمَ' not in s.inner_text('main'))
+    s.click('[data-say] >> nth=0');s.wait_for_timeout(300)
+    s.click('#go');ok('empty refused','أضف' in s.inner_text('#snd .err'))
+    s.set_input_files('#cam',['/tmp/page.jpg','/tmp/page.jpg']);s.wait_for_selector('.pics div:nth-child(2)');s.fill('#mg','وجدت الكسرة <b>صعبة</b>')
+    s.click('#rc');s.wait_for_timeout(900);s.click('#rc');s.wait_for_selector('#ra');s.click('#go');s.wait_for_selector('text=وصل عملك');s.click('[data-x]')
+    ok('dictation shown after',('رَسَمَ' in s.inner_text('main')));ok('3 files',sql('select count(*) from sm_files')=='3');print('img bytes',sql("select max(length(data)) from sm_files where k='img'"))
+    B.goto(U+'#/');B.click('nav [data-t=work]');B.wait_for_selector('a[href^="#/sub/"]');B.click('a[href^="#/sub/"]');B.wait_for_selector('[data-p]');B.wait_for_timeout(500);B.click('[data-p] >> nth=0')
+    q=B.locator('.ph canvas').first.bounding_box();B.mouse.move(q['x']+80,q['y']+90);B.mouse.down();B.mouse.move(q['x']+220,q['y']+130,steps=6);B.mouse.move(q['x']+90,q['y']+190,steps=6);B.mouse.up()
+    B.click('#tg >> text=الحركات');B.fill('#fb','أحسنت. راجع كلمة رَسَمَ.');shot(B,'review',True);B.click('[data-r=redo]');B.wait_for_selector('text=حُفظ');B.click('[data-x]')
+    ok('review saved',sql("select st||tags::text||(select count(*) from sm_files where marks<>'[]') from sm_subs")=='redo{الحركات}1',sql("select st||tags::text from sm_subs"));ok('hw still open',sql('select done from sm_hw')=='f')
+    s.goto(U+'#/');s.reload();s.wait_for_timeout(500);s.click('text=ابدأ');s.wait_for_selector('.fb');s.click('[data-open]');s.wait_for_selector('.ph img');s.wait_for_timeout(500);ok('html escaped',s.locator('main b:has-text("صعبة")').count()==0);shot(s,'fixed',True)
+    B.goto(U+'#/l/a2');B.wait_for_timeout(300);B.click('#ed');B.fill('#ef #t','ج ح خ معدّل');B.click('#ef .btn.w');B.wait_for_selector('h1:has-text("معدّل")');ok('edit keeps letter forms',B.locator('.forms').count()==1);shot(B,'letters',True)
+    for i in ['b7','k3','m2']:s.goto(U+'#/l/'+i);s.wait_for_timeout(250);shot(s,i,True)
+    B.evaluate("window.print=()=>{}");B.click('#pr');B.emulate_media(media='print');B.pdf(path='/tmp/sheet.pdf',format='A4')
+    ok('no sideways scroll',s.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+    # another teacher must not reach this student's things
+    sql("insert into sm_teachers(name,email_norm) values('z','z@z')");sql("insert into sm_sess select encode(extensions.digest('tok','sha256'),'hex'),id from sm_teachers where name='z'")
+    fid=sql('select id from sm_files limit 1')
+    def call(q):
+        r=subprocess.run(['psql','-h','/tmp/smpg','-p','5598','-U','postgres','-d','sm','-qAt','-c','set role anon;'+q],capture_output=True,text=True);return r.stdout+r.stderr
+    ok('file closed to others','denied' in call(f"select sm_file('tok',null,'{fid}')"));ok('tables closed','permission denied' in call('select * from sm_students'));ok('helpers closed','permission denied' in call("select sm__token(gen_random_uuid())"))
+    sid=sql('select id from sm_students');[ok('other teacher '+o,'denied' in call(f"select sm_do('tok','{o}','{{\"id\":\"{sid}\",\"s\":\"{sid}\",\"l\":\"a1\",\"name\":\"q\"}}')")) for o in('student','student_del','student_code','hw')]
+    ok('no page errors',not errs,errs);b.close()
