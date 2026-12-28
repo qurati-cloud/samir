@@ -136,3 +136,51 @@ with sync_playwright() as p:
     c=b.new_context(user_agent='Mozilla/5.0 (Linux; Android 15; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',viewport={'width':390,'height':844});g=c.new_page();g.goto(U);g.click('.ins:visible');h=g.get_attribute('#insn a','href');ok('goes to Chrome',h.startswith('intent://') and 'package=com.android.chrome' in h,h)
     P="()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=()=>window.P=1;e.userChoice=Promise.resolve({outcome:'accepted'});dispatchEvent(e)}"
     g.evaluate(P);g.click('.ins2');ok('button appears when ready',g.evaluate('window.P')==1);g.goto(U+'?install=1');g.wait_for_selector('#insn',timeout=5000,state='attached');g.evaluate(P);g.click('.ins2');ok('arrives in Chrome and installs',g.evaluate('window.P')==1 and 'install' not in g.url);b.close()
+
+# teachers and editors
+def call(q):
+    r=subprocess.run(['psql','-h','/tmp/smpg','-p','5598','-U','postgres','-d','sm','-qAt','-c','set role anon;'+q],capture_output=True,text=True);return r.stdout+r.stderr
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);e=[]
+    def pg():
+        c=b.new_context(viewport={'width':390,'height':844},permissions=['clipboard-read','clipboard-write']);g=c.new_page();g.set_default_timeout(8000);g.on('pageerror',lambda x:e.append(str(x)));return g
+    root=sql("select id from sm_teachers where email_norm='t@x.com'");sql(f"insert into sm_sess select encode(extensions.digest('own','sha256'),'hex'),'{root}'")
+    O=pg();O.goto(U);O.evaluate("localStorage.setItem('samir_me',JSON.stringify({k:'t',v:'own'}))");O.goto(U+'#/me');O.reload();O.wait_for_selector('#sa')
+    G={}
+    for n,r in(('ليلى','teacher'),('كريم','editor'),('هدى','both')):
+        O.click('#sa');O.fill('#af #n',n);O.check(f'[name=rl][value={r}]')
+        if r=='teacher':O.screenshot(path='/tmp/s_add.png')
+        O.click('#af .btn.w');O.wait_for_selector('#iu');u=O.inner_text('#iu').strip();O.click('[data-x]');g=G[r]=pg();g.goto(U+u[u.index('#'):]);g.fill('#n',n);g.fill('#a',r+'@x.com');g.fill('#b','password1');g.click('#lf .btn');g.wait_for_selector('nav [data-t=me]');g.wait_for_timeout(300);sql(f"insert into sm_sess select encode(extensions.digest('{r}','sha256'),'hex'),id from sm_teachers where email_norm='{r}@x.com'")
+    ok('link works once','used' in call("select sm_setup('%s','a','q@q.co','password1')"%u.split('=')[1]));O.reload();O.wait_for_selector('[data-sf]');ok('owner sees them',O.locator('[data-sf]').count()==3 and 'مُحَرِّرٌ' in O.inner_text('main'));O.screenshot(path='/tmp/s_staff.png',full_page=True)
+    tabs=lambda g:g.eval_on_selector_all('nav [data-t]','a=>a.map(x=>x.dataset.t).join()')
+    def ft(g,n):
+        g.evaluate('scrollTo(0,1e6)');g.wait_for_timeout(120);return g.evaluate("()=>{const f=document.querySelectorAll('footer'),r=f[0].querySelector('a').getBoundingClientRect(),n=document.querySelector('nav'),t=n&&innerWidth<1000?n.getBoundingClientRect().top:innerHeight;return f.length===1&&f[0].innerText.trim()==='Developed by wamdah.ca'&&r.height>0&&r.bottom<=t+1&&r.top>=document.querySelector('#app').getBoundingClientRect().bottom-1}")
+    bad=[]
+    for h in('#/work','#/stu','#/les','#/look','#/me','#/u/u2','#/l/c1','#/l/q112'):
+        O.goto(U+h);O.wait_for_timeout(200)
+        for w in(390,1366):
+            O.set_viewport_size({'width':w,'height':844})
+            if not ft(O,h):bad.append((h,w))
+        if h=='#/les':O.screenshot(path='/tmp/s_ft2.png')
+        O.set_viewport_size({'width':390,'height':844})
+        if h=='#/les':ft(O,h);O.screenshot(path='/tmp/s_ft.png')
+    X=pg();X.goto(U+'#s='+sql("select code from sm_students limit 1"));X.wait_for_selector('#pc')
+    for h in('#/','#/games','#/trip','#/awards','#/u/u2','#/l/c1'):
+        X.goto(U+h);X.wait_for_timeout(200)
+        if not ft(X,h):bad.append(('kid',h))
+    X=pg()
+    for h in('#/login','#/browse','#/','#setup=q1'):
+        X.goto(U+h);X.wait_for_timeout(200)
+        if not ft(X,h):bad.append(('out',h))
+    ok('developed by, on every page',not bad,bad);O.goto(U+'#/me')
+    ok('tabs by role',[tabs(G[r]) for r in('teacher','editor','both')]==['work,stu,les,me','les,look,me','work,stu,les,look,me'],[tabs(G[r]) for r in G])
+    T_,E_=G['teacher'],G['editor'];T_.goto(U+'#/l/c1');T_.wait_for_selector('#gv');ok('teacher cannot edit lessons',T_.locator('#ed,#ei,[data-rec]').count()==0);ok('teacher sees the shared lessons','كَلِمَةٌ جَدِيدَةٌ' in T_.inner_text('main'));T_.goto(U+'#/look');T_.wait_for_timeout(300);ok('no look page for a teacher',T_.locator('#pvo').count()==0)
+    T_.goto(U+'#/stu');T_.wait_for_selector('#ad');T_.click('#ad');T_.fill('#sf #n','رنا');T_.click('#sf .btn.w');T_.wait_for_selector('#ml');rc=sql("select code from sm_students where name='رنا'")
+    E_.goto(U+'#/l/c1');E_.wait_for_selector('#ed');ok('editor gives no homework',E_.locator('#gv').count()==0 and E_.locator('[data-rec]').count()>0);E_.click('#ed');E_.fill('#ef #t','عُنْوَانٌ مِنَ الْمُحَرِّرِ');E_.click('#ef .btn.w');E_.wait_for_timeout(600);R=pg();R.goto(U+'#s='+rc);R.wait_for_selector('#pc');R.goto(U+'#/l/c1');R.wait_for_timeout(300);ok('the edit reaches another teacher\'s student','عُنْوَانٌ مِنَ الْمُحَرِّرِ' in R.inner_text('main'))
+    E_.goto(U+'#/look');E_.click('#pvo');E_.wait_for_selector('#pc');E_.wait_for_timeout(200);E_.click('#px');E_.wait_for_selector('#xf');ok('editor walks the pages',True);ok('voice of the owner heard','data:audio' in call(f"select left(sm_voices(null,'{rc}',array['كَتَبَ'])::text,60)"))
+    sid=sql('select id from sm_students where name<>\'رنا\' limit 1');J=lambda k,o,x:call(f"select sm_do('{k}','{o}','{json.dumps(x)}')")
+    ok('editor gets no students',json.loads(call("select sm_t('editor')"))['students']==[]);ok('server refuses a teacher\'s edits',all('role' in J('teacher',o,{'id':'c1','key':'a','data':{'t':'x'}}) for o in('lesson','lesson_del','voice','voice_del')) and 'role' in call("select sm_img_save('teacher','logo',null)"));ok('server refuses students to an editor','role' in J('editor','student',{'name':'q'}) and 'denied' in J('editor','student_del',{'id':sid}) and 'denied' in J('teacher','student_del',{'id':sid}))
+    ok('only the owner manages accounts',all('role' in call(f"select sm_staff('{k}','add','{{\"name\":\"q\",\"role\":\"both\"}}')") for k in('teacher','editor','both')) and 'gone' in call(f"select sm_staff('own','del','{{\"id\":\"{root}\"}}')"));ok('code cannot hide in names','bad' in J('editor','lesson',{'id':'x"><b>','data':{'t':'q'}}) and 'bad' in J('editor','lesson',{'id':'_site','data':{'sec':{'s"><b':{'t':'q'}}}}) and 'bad' in J('editor','lesson',{'id':'xx','data':{'u':'"><b'}}))
+    ok('helpers stay closed','permission denied' in call(f"select sm__root('{root}')"))
+    O.goto(U+'#/me');O.reload();O.click('[data-sf] >> nth=0');O.click('#ax');O.click('#y');O.wait_for_timeout(700);ok('students move to the owner on delete',sql("select teacher_id from sm_students where name='رنا'")==root and sql("select count(*) from sm_teachers where owner_id is not null")=='2');T_.goto(U+'#/work');T_.reload();T_.wait_for_selector('#cf');ok('deleted account is out',True)
+    O.click('[data-sf] >> nth=0');O.click('#al');O.wait_for_selector('#iu');ok('new link for a forgotten password','#setup=' in O.inner_text('#iu'));ok('staff no errors',not e,e);b.close()

@@ -6,4 +6,4 @@ P="psql -h $D -p 5598 -U postgres -v ON_ERROR_STOP=1 -q"
 $P -c "drop database if exists sm" -c "create database sm"
 $P -c "do \$\$ begin create role anon nologin; create role authenticated nologin; exception when duplicate_object then null; end \$\$"
 $P -d sm -c "create schema extensions; create extension pgcrypto schema extensions; grant usage on schema public, extensions to anon"
-$P -d sm -f schema.sql -f schema-2.sql -f schema-3.sql -f schema-4.sql && echo schema ok
+$P -d sm -f schema.sql -f schema-2.sql -f schema-3.sql -f schema-4.sql -f schema-5.sql && echo schema ok
