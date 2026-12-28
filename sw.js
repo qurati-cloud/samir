@@ -1,5 +1,5 @@
 // opens without internet: the app's own files are kept on the phone, and refreshed when there is a connection
-const C='samir-v15',F=['./','index.html','lessons.js?v=15','amma.js?v=15','fonts/amiri-quran.woff2','kid.js?v=15','edit.js?v=15','inst.js?v=15','audio.js?v=15','app.js?v=15','boy.jpg','logo.webp','fonts/droidnaskh-regular.woff','fonts/droidnaskh-bold.woff','fonts/droidsansarabic.woff','manifest.webmanifest','icon-192.png','icon-512.png'];
+const C='samir-v16',F=['./','index.html','lessons.js?v=16','amma.js?v=16','fonts/amiri-quran.woff2','kid.js?v=16','edit.js?v=16','inst.js?v=16','audio.js?v=16','app.js?v=16','boy.jpg','logo.webp','fonts/droidnaskh-regular.woff','fonts/droidnaskh-bold.woff','fonts/droidsansarabic.woff','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x.startsWith('samir-')).map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url);if(q.method!=='GET')return;const own=u.origin===location.origin,font=/^https:\/\/fonts\.(googleapis|gstatic)\.com$/.test(u.origin);if(!own&&!font)return;
