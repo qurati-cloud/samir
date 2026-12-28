@@ -14,7 +14,7 @@ with sync_playwright() as p:
         c=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,locale='ar',permissions=['microphone','clipboard-read','clipboard-write']);g=c.new_page();g.set_default_timeout(8000);g.on('pageerror',lambda e:errs.append(str(e)));g.on('console',lambda m:errs.append(m.text) if m.type=='error' and '400' not in m.text else None);return g
     shot=lambda g,n,f=False:g.screenshot(path=f'/tmp/s_{n}.png',full_page=f)
     B=ctx();B.goto(U);B.wait_for_timeout(300);shot(B,'welcome')
-    B.goto(U+'#setup=abc123');B.fill('#n','الأستاذ');B.fill('#a','t@x.com');B.fill('#b','password1');B.click('#lf .btn');B.wait_for_selector('#fs');B.wait_for_timeout(200);ok('setup',True)
+    B.goto(U+'#setup=abc123');B.fill('#n','المعلم');B.fill('#a','t@x.com');B.fill('#b','password1');B.click('#lf .btn');B.wait_for_selector('#fs');B.wait_for_timeout(200);ok('setup',True)
     B.click('#fs');B.fill('#sf #n','سمير');B.fill('#m','samir@x.com');B.click('#sf .btn.w');B.wait_for_selector('#ml')
     code=sql('select code from sm_students');ok('mail link has code',code.lower() in B.get_attribute('#ml','href'))
     B.click('#gv');B.select_option('#hl','c1');B.fill('#hn','انتبه للحركات');B.click('#hf .btn.w');B.wait_for_selector('dialog a.btn');B.click('[data-x]');shot(B,'student',True)
